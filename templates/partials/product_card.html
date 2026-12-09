@@ -1,0 +1,43 @@
+{% load static %}
+<div class="product-card">
+
+    <a href="{% url 'store:product_detail' product.slug %}" class="product-card-image">
+        {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}">
+        {% else %}
+            <img src="{% static 'images/placeholders/no-image.png' %}" alt="{{ product.name }}">
+        {% endif %}
+
+        {% if product.discount_percent %}
+            <span class="product-badge">-{{ product.discount_percent }}%</span>
+        {% endif %}
+    </a>
+
+    <div class="product-card-body">
+        <a href="{% url 'store:product_detail' product.slug %}" class="product-card-name">
+            {{ product.name }}
+        </a>
+
+        <div class="product-card-price">
+            {% if product.discount_percent %}
+                <span class="price-old">Rs. {{ product.original_price }}</span>
+                <span class="price-new">Rs. {{ product.discounted_price }}</span>
+            {% else %}
+                <span class="price-new">Rs. {{ product.price }}</span>
+            {% endif %}
+        </div>
+
+        {% if product.stock > 0 %}
+            <div class="product-card-actions">
+                <input type="number" class="qty-input" data-product-id="{{ product.id }}"
+                       value="1" min="1" max="{{ product.stock }}">
+                <button type="button" class="btn-add-to-cart" data-product-id="{{ product.id }}">
+                    Add to Cart
+                </button>
+            </div>
+        {% else %}
+            <button type="button" class="btn-out-of-stock" disabled>Out of Stock</button>
+        {% endif %}
+    </div>
+
+</div>

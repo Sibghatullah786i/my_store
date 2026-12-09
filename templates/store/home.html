@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}SuperStore — Groceries & Cosmetics{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}">{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+    <img src="{% static 'images/banners/hero-banner-1.jpg' %}" alt="Fresh Groceries">
+</section>
+
+<section class="category-strip">
+    {% for cat in top_categories %}
+        <a href="{% url 'store:category_list' %}?category={{ cat.slug }}" class="category-card">
+            {% if cat.image %}
+                <img src="{{ cat.image.url }}" alt="{{ cat.name }}">
+            {% else %}
+                <img src="{% static 'images/placeholders/no-image.png' %}" alt="{{ cat.name }}">
+            {% endif %}
+            <span>{{ cat.name }}</span>
+        </a>
+    {% endfor %}
+</section>
+
+<section class="offer-banner-section">
+    <img src="{% static 'images/banners/offer-banner.jpg' %}" alt="Special offer">
+</section>
+
+<section class="featured-products">
+    <h2>Featured Products</h2>
+    <div class="product-grid">
+        {% for product in featured_products %}
+            {% include "partials/product_card.html" with product=product %}
+        {% empty %}
+            <p>No featured products yet — add some from the admin panel.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

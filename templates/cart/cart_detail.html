@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Cart — SuperStore{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/cart.css' %}">{% endblock %}
+
+{% block content %}
+<div class="cart-page">
+    <h1>My Cart</h1>
+
+    {% if cart.items.exists %}
+    <div class="cart-items">
+        {% for item in cart.items.all %}
+        <div class="cart-row" data-item-id="{{ item.id }}">
+
+            <div class="cart-row-image">
+                {% if item.product.image %}
+                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                {% else %}
+                    <img src="{% static 'images/placeholders/no-image.png' %}" alt="{{ item.product.name }}">
+                {% endif %}
+            </div>
+
+            <div class="cart-row-name">
+                <a href="{% url 'store:product_detail' item.product.slug %}">{{ item.product.name }}</a>
+                <span class="cart-row-unit-price">Rs. {{ item.product.discounted_price }} each</span>
+            </div>
+
+            <div class="cart-row-qty">
+                <button type="button" class="qty-decrease" data-item-id="{{ item.id }}">&minus;</button>
+                <span class="qty-value">{{ item.quantity }}</span>
+                <button type="button" class="qty-increase" data-item-id="{{ item.id }}">&plus;</button>
+            </div>
+
+            <div class="item-subtotal">Rs. {{ item.subtotal }}</div>
+
+            <button type="button" class="btn-remove-item" data-item-id="{{ item.id }}">Remove</button>
+
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="cart-summary">
+        <span>Total:</span>
+        <span class="cart-total">Rs. {{ cart.total }}</span>
+    </div>
+
+    <a href="{% url 'orders:checkout' %}" class="btn-primary btn-large">Proceed to Checkout</a>
+
+    {% else %}
+    <p class="cart-empty">Your cart is empty.</p>
+    <a href="{% url 'store:home' %}" class="btn-primary">Start Shopping</a>
+    {% endif %}
+</div>
+{% endblock %}

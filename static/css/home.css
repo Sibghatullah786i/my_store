@@ -1,0 +1,35 @@
+.hero-banner { border-radius: var(--radius); overflow: hidden; margin-bottom: 24px; }
+.hero-banner img { width: 100%; height: auto; }
+
+.category-strip {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+.category-card {
+    flex: 1;
+    min-width: 180px;
+    background: #fff;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    text-align: center;
+    transition: transform 0.15s ease;
+}
+.category-card:hover { transform: translateY(-3px); }
+.category-card img { height: 120px; width: 100%; object-fit: cover; }
+.category-card span {
+    display: block;
+    padding: 10px;
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.offer-banner-section { border-radius: var(--radius); overflow: hidden; margin-bottom: 32px; }
+.offer-banner-section img { width: 100%; height: auto; }
+
+.featured-products h2, .related-products h2 {
+    font-size: 22px;
+    margin-bottom: 16px;
+}

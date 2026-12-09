@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Payment Failed — SuperStore{% endblock %}
+
+{% block content %}
+<div class="order-result-page order-failed">
+    <h1>Payment Failed</h1>
+    <p>Your payment for order <strong>{{ order.order_reference }}</strong> could not be completed.</p>
+    <p>No charge was made. You can try again with the same or a different payment method.</p>
+    <a href="{% url 'payments:payment_select' order.id %}" class="btn-primary">Try Again</a>
+    <a href="{% url 'cart:cart_detail' %}" class="btn-secondary">Back to Cart</a>
+</div>
+{% endblock %}

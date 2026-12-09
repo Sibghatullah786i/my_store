@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Checkout — SuperStore{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
+
+{% block content %}
+<div class="checkout-page">
+
+    <div class="checkout-form-col">
+        <h1>Shipping Details</h1>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <p class="field-error">{{ field.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn-primary btn-block">Continue to Payment</button>
+        </form>
+    </div>
+
+    <div class="checkout-summary-col">
+        <h2>Order Summary</h2>
+        {% for item in cart.items.all %}
+            <div class="checkout-summary-row">
+                <span>{{ item.product.name }} &times; {{ item.quantity }}</span>
+                <span>Rs. {{ item.subtotal }}</span>
+            </div>
+        {% endfor %}
+        <div class="checkout-summary-total">
+            <span>Total</span>
+            <span>Rs. {{ cart.total }}</span>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if category %}{{ category.name }}{% else %}All Products{% endif %} — SuperStore{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/product.css' %}">{% endblock %}
+
+{% block content %}
+<div class="category-page">
+
+    <aside class="category-sidebar">
+        <h3>Categories</h3>
+        <ul>
+            {% for cat in top_categories %}
+                <li>
+                    <a href="{% url 'store:category_list' %}?category={{ cat.slug }}"
+                       class="{% if category.slug == cat.slug %}active{% endif %}">
+                        {{ cat.name }}
+                    </a>
+                    {% if cat.subcategories.exists %}
+                        <ul class="subcategory-list">
+                            {% for sub in cat.subcategories.all %}
+                                <li>
+                                    <a href="{% url 'store:category_list' %}?category={{ sub.slug }}"
+                                       class="{% if category.slug == sub.slug %}active{% endif %}">
+                                        {{ sub.name }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </aside>
+
+    <div class="category-content">
+        <h1>{% if category %}{{ category.name }}{% else %}All Products{% endif %}</h1>
+
+        <div class="product-grid">
+            {% for product in products %}
+                {% include "partials/product_card.html" with product=product %}
+            {% empty %}
+                <p>No products found in this category yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

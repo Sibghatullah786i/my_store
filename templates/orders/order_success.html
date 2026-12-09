@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed — SuperStore{% endblock %}
+
+{% block content %}
+<div class="order-result-page order-success">
+    <h1>Order Confirmed!</h1>
+    <p>Thank you — your order <strong>{{ order.order_reference }}</strong> has been placed successfully.</p>
+    <p>Paid via {{ order.payment_method }} — Rs. {{ order.total_amount }}</p>
+    <a href="{% url 'orders:order_detail' order.id %}" class="btn-primary">View Order Details</a>
+    <a href="{% url 'store:home' %}" class="btn-secondary">Continue Shopping</a>
+</div>
+{% endblock %}

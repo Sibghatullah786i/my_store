@@ -1,0 +1,37 @@
+{% load static %}
+<footer class="site-footer">
+    <div class="footer-inner">
+
+        <div class="footer-col">
+            <img src="{% static 'images/icons/logo.png' %}" alt="SuperStore" class="footer-logo">
+            <p>Groceries and cosmetics, delivered fast across Pakistan.</p>
+        </div>
+
+        <div class="footer-col">
+            <h4>Shop</h4>
+            <a href="{% url 'store:category_list' %}?category=grocery">Grocery</a>
+            <a href="{% url 'store:category_list' %}?category=cosmetics">Cosmetics</a>
+            <a href="{% url 'store:home' %}">Home</a>
+        </div>
+
+        <div class="footer-col">
+            <h4>Account</h4>
+            <a href="{% url 'accounts:profile' %}">My Profile</a>
+            <a href="{% url 'accounts:order_history' %}">Order History</a>
+            <a href="{% url 'cart:cart_detail' %}">My Cart</a>
+        </div>
+
+        <div class="footer-col">
+            <h4>We Accept</h4>
+            <div class="footer-payment-badges">
+                <img src="{% static 'images/icons/jazzcash-logo.png' %}" alt="JazzCash">
+                <img src="{% static 'images/icons/easypaisa-logo.png' %}" alt="EasyPaisa">
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer-bottom">
+        <p>&copy; {% now "Y" %} SuperStore. All rights reserved.</p>
+    </div>
+</footer>

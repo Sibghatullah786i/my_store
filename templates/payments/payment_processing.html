@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Redirecting to payment... — SuperStore{% endblock %}
+
+{% block content %}
+<div class="payment-processing-page">
+    <div class="processing-spinner"></div>
+    <h1>Redirecting you to complete payment...</h1>
+    <p>Please do not close or refresh this page.</p>
+
+    <!-- Auto-submitting form — sends the hashed payload to the gateway's
+         hosted checkout page. Values are built server-side in
+         payments/utils.py, never editable by the browser. -->
+    <form id="gateway-auto-form" method="post" action="{{ gateway_url }}">
+        {% for key, value in payload.items %}
+            <input type="hidden" name="{{ key }}" value="{{ value }}">
+        {% endfor %}
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById("gateway-auto-form").submit();
+</script>
+{% endblock %}

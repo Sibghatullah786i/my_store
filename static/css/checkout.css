@@ -1,0 +1,76 @@
+.checkout-page {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 32px;
+}
+.checkout-form-col, .checkout-summary-col {
+    background: #fff;
+    padding: 24px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+.checkout-form-col h1, .checkout-summary-col h2 { font-size: 20px; margin-bottom: 18px; }
+
+.checkout-summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+.checkout-summary-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 17px;
+    font-weight: 700;
+    margin-top: 14px;
+    color: var(--color-primary);
+}
+
+/* ===== Order result pages (success / failed) ===== */
+.order-result-page {
+    text-align: center;
+    background: #fff;
+    padding: 50px 30px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    max-width: 480px;
+    margin: 40px auto;
+}
+.order-result-page h1 { font-size: 24px; margin-bottom: 14px; }
+.order-success h1 { color: var(--color-success); }
+.order-failed h1 { color: var(--color-danger); }
+.order-result-page p { color: var(--color-text-muted); margin-bottom: 20px; }
+.order-result-page .btn-primary, .order-result-page .btn-secondary { margin: 6px; }
+
+/* ===== Order detail / history tables ===== */
+.order-history-table, .order-detail-table {
+    width: 100%;
+    background: #fff;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+.order-history-table th, .order-history-table td,
+.order-detail-table th, .order-detail-table td {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 14px;
+    border-bottom: 1px solid var(--color-border);
+}
+.order-history-table th, .order-detail-table th {
+    background: var(--color-bg-soft);
+    font-weight: 600;
+}
+.order-detail-total {
+    display: flex;
+    justify-content: space-between;
+    max-width: 300px;
+    margin-left: auto;
+    margin-top: 16px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-primary);
+}

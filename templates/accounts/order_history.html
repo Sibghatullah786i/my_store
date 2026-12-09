@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Order History — SuperStore{% endblock %}
+
+{% block content %}
+<div class="order-history-page">
+    <h1>My Orders</h1>
+
+    {% if orders %}
+        <table class="order-history-table">
+            <thead>
+                <tr>
+                    <th>Order #</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>{{ order.order_reference }}</td>
+                    <td>{{ order.created_at|date:"d M Y" }}</td>
+                    <td><span class="status-badge status-{{ order.status|lower }}">{{ order.status }}</span></td>
+                    <td>Rs. {{ order.total_amount }}</td>
+                    <td><a href="{% url 'orders:order_detail' order.id %}">View</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>You haven't placed any orders yet.</p>
+        <a href="{% url 'store:home' %}" class="btn-primary">Start Shopping</a>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SuperStore{% endblock %}</title>
+
+    <link rel="icon" type="image/x-icon" href="{% static 'images/icons/favicon.ico' %}">
+
+    <!-- Core styles -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}">
+
+    <!-- Page-specific styles -->
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    {% include "partials/navbar.html" %}
+
+    <main class="site-main">
+        {% include "partials/messages.html" %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    {% include "partials/footer.html" %}
+
+    <!-- CSRF token available globally for AJAX calls (cart.js / payment.js) -->
+    <div style="display:none">{% csrf_token %}</div>
+
+    <!-- Toast container used by cart.js -->
+    <div id="cart-toast"></div>
+
+    <!-- Core scripts -->
+    <script src="{% static 'js/cart.js' %}"></script>
+
+    <!-- Page-specific scripts -->
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

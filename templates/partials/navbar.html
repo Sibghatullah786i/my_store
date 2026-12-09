@@ -1,0 +1,42 @@
+{% load static %}
+<header class="navbar">
+    <div class="navbar-inner">
+
+        <a href="{% url 'store:home' %}" class="navbar-logo">
+            <img src="{% static 'images/icons/logo.png' %}" alt="SuperStore">
+        </a>
+
+        <nav class="navbar-links">
+            <a href="{% url 'store:category_list' %}?category=grocery">Grocery</a>
+            <a href="{% url 'store:category_list' %}?category=cosmetics">Cosmetics</a>
+        </nav>
+
+        <form class="navbar-search" action="{% url 'store:search_results' %}" method="get">
+            <img src="{% static 'images/icons/search-icon.svg' %}" alt="" class="search-icon">
+            <input type="text" name="q" placeholder="Search products..." value="{{ request.GET.q }}">
+        </form>
+
+        <div class="navbar-actions">
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'accounts:profile' %}" class="navbar-icon-link">
+                    <img src="{% static 'images/icons/user-icon.svg' %}" alt="Account">
+                    <span>{{ user.first_name|default:user.username }}</span>
+                </a>
+                <a href="{% url 'accounts:logout' %}" class="navbar-logout">Logout</a>
+            {% else %}
+                <a href="{% url 'accounts:login' %}" class="navbar-icon-link">
+                    <img src="{% static 'images/icons/user-icon.svg' %}" alt="Login">
+                    <span>Login</span>
+                </a>
+            {% endif %}
+
+            <a href="{% url 'cart:cart_detail' %}" class="navbar-icon-link cart-link">
+                <img src="{% static 'images/icons/cart-icon.svg' %}" alt="Cart">
+                <span class="cart-count-badge">{{ cart_count|default:0 }}</span>
+            </a>
+
+        </div>
+
+    </div>
+</header>

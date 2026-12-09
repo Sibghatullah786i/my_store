@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Profile — SuperStore{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <h1>My Profile</h1>
+        <p class="profile-meta">{{ user.username }} — {{ user.email }}</p>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <p class="field-error">{{ field.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn-primary btn-block">Save Changes</button>
+        </form>
+
+        <p class="auth-switch">
+            <a href="{% url 'accounts:order_history' %}">View my order history</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

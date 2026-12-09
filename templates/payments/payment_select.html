@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Choose Payment Method — SuperStore{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/payment.css' %}">{% endblock %}
+
+{% block content %}
+<div class="payment-select-page">
+    <h1>Choose Payment Method</h1>
+    <p>Order {{ order.order_reference }} — Rs. {{ order.total_amount }}</p>
+
+    <form id="payment-form" method="post" action="{% url 'payments:payment_redirect' order.id %}">
+        {% csrf_token %}
+
+        <label class="gateway-card">
+            <input type="radio" name="gateway" value="JazzCash">
+            <img src="{% static 'images/icons/jazzcash-logo.png' %}" alt="JazzCash">
+            <span>Pay with JazzCash</span>
+        </label>
+
+        <label class="gateway-card">
+            <input type="radio" name="gateway" value="EasyPaisa">
+            <img src="{% static 'images/icons/easypaisa-logo.png' %}" alt="EasyPaisa">
+            <span>Pay with EasyPaisa</span>
+        </label>
+
+        <button type="submit" id="btn-continue-payment" class="btn-primary btn-block" disabled>
+            Continue to Payment
+        </button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/payment.js' %}"></script>{% endblock %}
