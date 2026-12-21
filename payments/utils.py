@@ -134,6 +134,8 @@ def verify_easypaisa_response(response_data):
     the returned fields and compare, never trust status blindly.
     """
     received_hash = response_data.get("merchantHashedReq", "")
+    if not all(key in response_data for key in ("storeId", "amount", "orderRefNum")):
+        return False
     expected_hash = generate_easypaisa_hash(response_data)
     return hmac.compare_digest(received_hash, expected_hash)
 

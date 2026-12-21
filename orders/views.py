@@ -3,6 +3,7 @@ from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import transaction
+from store.models import Product
 from cart.models import Cart
 from .models import Order, OrderItem
 from .forms import CheckoutForm
@@ -19,25 +20,56 @@ def checkout_view(request):
     if request.method == "POST":
         form = CheckoutForm(request.POST)
         if form.is_valid():
+            insufficient_stock = False
             with transaction.atomic():
-                order = form.save(commit=False)
-                order.user = request.user
-                order.total_amount = cart.total
-                order.status = "Pending"
-                order.save()
+                cart_items = list(cart.items.order_by("product_id"))
+                product_ids = [item.product_id for item in cart_items]
+                products = {
+                    product.pk: product
+                    for product in Product.objects.select_for_update()
+                    .filter(pk__in=product_ids)
+                    .order_by("pk")
+                }
 
-                for cart_item in cart.items.all():
-                    OrderItem.objects.create(
-                        order=order,
-                        product=cart_item.product,
-                        product_name=cart_item.product.name,
-                        price=cart_item.product.discounted_price,
-                        quantity=cart_item.quantity,
+                if not cart_items or any(
+                    item.product_id not in products
+                    or not products[item.product_id].is_active
+                    or products[item.product_id].stock < item.quantity
+                    for item in cart_items
+                ):
+                    insufficient_stock = True
+                else:
+                    order = form.save(commit=False)
+                    order.user = request.user
+                    order.total_amount = sum(
+                        (
+                            products[item.product_id].discounted_price * item.quantity
+                            for item in cart_items
+                        ),
+                        start=0,
                     )
+                    order.status = "Pending"
+                    order.save()
 
-                # cart is cleared only after successful payment confirmation,
-                # not here — see payments app callback views
-                request.session["pending_order_id"] = order.id
+                    for cart_item in cart_items:
+                        product = products[cart_item.product_id]
+                        OrderItem.objects.create(
+                            order=order,
+                            product=product,
+                            product_name=product.name,
+                            price=product.discounted_price,
+                            quantity=cart_item.quantity,
+                        )
+
+                    # The stock is rechecked and decremented after payment confirmation.
+                    request.session["pending_order_id"] = order.id
+
+            if insufficient_stock:
+                messages.error(
+                    request,
+                    "One or more items no longer have enough stock. Update your cart and try again.",
+                )
+                return render(request, "orders/checkout.html", {"form": form, "cart": cart})
 
             return redirect("payments:payment_select", order_id=order.id)
     else:

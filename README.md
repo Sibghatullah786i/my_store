@@ -25,15 +25,21 @@ Then visit:
   and a few Products under each
 - http://127.0.0.1:8000/ — your storefront
 
-## About the included .env
+## Local environment configuration
 
-A working `.env` is already included with a real generated `SECRET_KEY`
-and placeholder JazzCash/EasyPaisa values. The site will run fine as-is
-for browsing/admin — you'll only need real payment credentials when you
-actually click through to the payment step. Replace the placeholder
-values with your real merchant credentials when ready, and treat this
-`.env` as private from that point on (don't commit it — already in
-.gitignore).
+No `.env` file or Django secret key is included in Git. Create a local
+`.env` file (it is ignored by `.gitignore`) with a newly generated
+`SECRET_KEY`, `DEBUG`, and any payment credentials you need. Generate a
+key with:
+
+```
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Set the returned value as `SECRET_KEY` in `.env`. Use sandbox merchant
+credentials for payment testing. If a secret was ever committed to Git,
+rotate it; removing it from the latest revision does not remove it from
+repository history.
 
 ## Known placeholders to swap before demoing
 - `static/images/icons/jazzcash-logo.png` / `easypaisa-logo.png` — text
