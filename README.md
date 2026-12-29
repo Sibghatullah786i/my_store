@@ -83,10 +83,12 @@ credentials to production credentials.
 
 The webhook endpoint is
 `https://<your-public-host>/payments/safepay/webhook/`. It verifies the
-`X-SFPY-SIGNATURE` HMAC-SHA512 over the serialized complete webhook envelope using
-`SAFEPAY_WEBHOOK_SECRET`. A signed `TRACKER_ENDED` event must also match the
-`payment.succeeded` type, stored tracker, order reference, PKR amount, and
-pending transaction before the locked order/stock finalizer can fulfill it.
+`X-SFPY-SIGNATURE` HMAC-SHA512 over the exact raw request body bytes using
+`SAFEPAY_WEBHOOK_SECRET`; JSON whitespace, property order, and formatting are
+not changed before signature verification. A signed `TRACKER_ENDED` event must
+also match the `payment.succeeded` type, stored tracker, order reference, PKR
+amount, and pending transaction before the locked order/stock finalizer can
+fulfill it.
 Legacy signed `payment:created` notifications remain supported for existing
 pending transactions. Browser returns and cancel redirects never mark an
 order paid or cancelled.
@@ -145,3 +147,9 @@ Session data uses Django's database session backend. Session cookies are
 HTTP-only and SameSite=Lax; session and CSRF cookies use Secure when `DEBUG`
 is false, allowing local HTTP development without weakening production
 configuration.
+
+`DEBUG` defaults to false. Set `DEBUG=True` only for local development (the
+provided `.env.example` does this); production must set `DEBUG=False`, a
+production `ALLOWED_HOSTS` list, and serve the site over HTTPS. With debugging
+disabled, Django redirects HTTP requests to HTTPS and enables one-year HSTS
+including subdomains.

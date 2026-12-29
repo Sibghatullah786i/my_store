@@ -265,10 +265,22 @@ def safepay_webhook(request):
     if order is None:
         return HttpResponseBadRequest("Unknown Safepay order reference.")
 
+    transaction_reference = notification["tracker"]
+    # Older transactions stored the merchant order reference in txn_ref.
+    if (
+        is_legacy_event
+        and not Transaction.objects.filter(
+            order=order,
+            gateway="Safepay",
+            txn_ref=transaction_reference,
+        ).exists()
+    ):
+        transaction_reference = order_reference
+
     completed = _finalize_callback(
         order=order,
         gateway="Safepay",
-        reference=order_reference if is_legacy_event else notification["tracker"],
+        reference=transaction_reference,
         amount=confirmed_amount,
         verified=True,
         succeeded=True,

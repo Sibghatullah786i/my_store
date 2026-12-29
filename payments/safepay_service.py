@@ -353,12 +353,9 @@ def verify_webhook(raw_body, signature):
     if not isinstance(data, dict):
         return None
 
-    signed_payload = json.dumps(
-        envelope, ensure_ascii=False, separators=(",", ":")
-    )
     expected = hmac.new(
         settings.SAFEPAY_WEBHOOK_SECRET.encode("utf-8"),
-        signed_payload.encode("utf-8"),
+        raw_body,
         hashlib.sha512,
     ).hexdigest()
     if not hmac.compare_digest(expected, signature):

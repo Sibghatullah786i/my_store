@@ -13,7 +13,7 @@ class Transaction(models.Model):
 
     order = models.ForeignKey(Order, related_name="transactions", on_delete=models.CASCADE)
     gateway = models.CharField(max_length=20, choices=GATEWAY_CHOICES)
-    txn_ref = models.CharField(max_length=50)  # same as order.order_reference, sent to gateway
+    txn_ref = models.CharField(max_length=50)  # Safepay tracker, or legacy order reference
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="Pending")
 

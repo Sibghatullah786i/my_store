@@ -103,12 +103,9 @@ class SafepayPaymentTests(TestCase):
         raw_body = json.dumps(
             payload, ensure_ascii=False, separators=(",", ":")
         ).encode("utf-8")
-        signed_payload = json.dumps(
-            payload, ensure_ascii=False, separators=(",", ":")
-        ).encode("utf-8")
         signature = hmac.new(
             SAFEPAY_TEST_SETTINGS["SAFEPAY_WEBHOOK_SECRET"].encode("utf-8"),
-            signed_payload,
+            raw_body,
             hashlib.sha512,
         ).hexdigest()
         return raw_body, signature
@@ -882,6 +879,19 @@ class SafepayPaymentTests(TestCase):
         self.assertEqual(self.product.stock, 5)
 
     @override_settings(**SAFEPAY_TEST_SETTINGS)
+    def test_legacy_webhook_matches_tracker_based_transaction(self):
+        tracker = "track-legacy"
+        self.add_safepay_transaction(tracker=tracker)
+        payload = self.webhook_payload()
+        payload["data"]["notification"]["tracker"] = tracker
+
+        response = self.post_webhook(payload)
+
+        self.assertEqual(response.status_code, 200)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, "Paid")
+
+    @override_settings(**SAFEPAY_TEST_SETTINGS)
     def test_v3_webhook_amount_mismatch_does_not_fulfill(self):
         tracker = "track-v3"
         self.add_safepay_transaction(tracker=tracker)
@@ -1032,3 +1042,29 @@ class SafepayPaymentTests(TestCase):
             changed_envelope, ensure_ascii=False, separators=(",", ":")
         ).encode("utf-8")
         self.assertIsNone(verify_webhook(changed_body, signature))
+
+    @override_settings(**SAFEPAY_TEST_SETTINGS)
+    def test_webhook_signature_uses_exact_raw_body_formatting(self):
+        payload = self.v3_webhook_payload()
+        formatted_bodies = [
+            json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"),
+            json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8"),
+        ]
+
+        signatures = []
+        for raw_body in formatted_bodies:
+            signature = hmac.new(
+                SAFEPAY_TEST_SETTINGS["SAFEPAY_WEBHOOK_SECRET"].encode("utf-8"),
+                raw_body,
+                hashlib.sha512,
+            ).hexdigest()
+            signatures.append(signature)
+            self.assertEqual(verify_webhook(raw_body, signature), payload)
+
+        self.assertIsNone(
+            verify_webhook(formatted_bodies[1], signatures[0])
+        )
+        self.assertIsNone(
+            verify_webhook(formatted_bodies[2], signatures[1])
+        )

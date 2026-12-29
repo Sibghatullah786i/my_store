@@ -6,6 +6,28 @@ from django.contrib.auth.decorators import login_required
 from store.models import Product
 from .models import Cart, CartItem
 
+
+def _quantity_from_request(request):
+    try:
+        data = json.loads(request.body or b"{}")
+    except (UnicodeDecodeError, ValueError):
+        return None
+
+    if not isinstance(data, dict):
+        return None
+
+    quantity = data.get("quantity", 1)
+    if isinstance(quantity, bool) or not isinstance(quantity, (int, str)):
+        return None
+    try:
+        quantity = int(quantity)
+    except ValueError:
+        return None
+    if quantity < 1:
+        return None
+    return quantity
+
+
 def get_or_create_cart(request):
     cart, _ = Cart.objects.get_or_create(user=request.user)
     return cart
@@ -17,8 +39,11 @@ def cart_detail(request):
 @require_POST
 def cart_add(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
-    data = json.loads(request.body or "{}")
-    quantity = int(data.get("quantity", 1))
+    quantity = _quantity_from_request(request)
+    if quantity is None:
+        return JsonResponse(
+            {"error": "Quantity must be a positive whole number."}, status=400
+        )
 
     cart = get_or_create_cart(request)
     item, created = CartItem.objects.get_or_create(cart=cart, product=product)
@@ -42,8 +67,11 @@ def cart_add(request, product_id):
 @require_POST
 def cart_update(request, item_id):
     item = get_object_or_404(CartItem, id=item_id, cart__user=request.user)
-    data = json.loads(request.body or "{}")
-    quantity = int(data.get("quantity", 1))
+    quantity = _quantity_from_request(request)
+    if quantity is None:
+        return JsonResponse(
+            {"error": "Quantity must be a positive whole number."}, status=400
+        )
 
     quantity = max(1, min(quantity, item.product.stock or quantity))
     item.quantity = quantity
