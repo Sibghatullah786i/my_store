@@ -10,26 +10,6 @@
 .payment-select-page h1 { font-size: 22px; margin-bottom: 6px; }
 .payment-select-page > p { color: var(--color-text-muted); margin-bottom: 24px; }
 
-.gateway-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    border: 2px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 14px 16px;
-    margin-bottom: 12px;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
-}
-.gateway-card:hover { border-color: var(--color-primary); }
-.gateway-card.selected {
-    border-color: var(--color-primary);
-    background: #f0f9f4;
-}
-.gateway-card input[type="radio"] { width: 18px; height: 18px; }
-.gateway-card img { height: 28px; }
-.gateway-card span { font-weight: 600; font-size: 15px; }
-
 .payment-error-box {
     background: #fdecea;
     color: var(--color-danger);

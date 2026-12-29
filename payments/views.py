@@ -1,19 +1,28 @@
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import F
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib.auth.decorators import login_required
-from django.contrib import messages
+from django.http import HttpResponse, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
-from orders.models import Order
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from cart.models import Cart
+from orders.models import Order
 from store.models import Product
 from .models import Transaction
-from .utils import (
-    build_jazzcash_payload, verify_jazzcash_response, get_jazzcash_gateway_url,
-    build_easypaisa_payload, verify_easypaisa_response, get_easypaisa_gateway_url,
+from .safepay_service import (
+    SafepayError,
+    create_checkout_session,
+    verify_success_signature,
+    verify_webhook,
 )
+from .safepay_passport_v1_service import create_passport_v1_checkout
 
 
 class InsufficientStock(Exception):
@@ -23,13 +32,10 @@ class InsufficientStock(Exception):
 def _callback_matches(order, txn, gateway, reference, amount):
     if not txn or txn.gateway != gateway:
         return False
-    if reference != order.order_reference or txn.txn_ref != order.order_reference:
+    if txn.txn_ref != reference:
         return False
     if txn.amount != order.total_amount:
         return False
-
-    if gateway == "JazzCash":
-        return amount == str(int(order.total_amount * 100))
 
     try:
         confirmed_amount = Decimal(str(amount))
@@ -87,7 +93,6 @@ def _finalize_callback(order, gateway, reference, amount, verified, succeeded, d
                 cart.items.all().delete()
             return True
     except InsufficientStock:
-        # The gateway has confirmed payment, but the order cannot be fulfilled.
         with transaction.atomic():
             locked_order = Order.objects.select_for_update().get(pk=order.pk)
             txn = (
@@ -108,90 +113,171 @@ def _finalize_callback(order, gateway, reference, amount, verified, succeeded, d
 @login_required
 def payment_select(request, order_id):
     order = get_object_or_404(Order, id=order_id, user=request.user, status="Pending")
+    if request.method == "POST":
+        success_url, cancel_url = _safepay_return_urls(request, order)
+        try:
+            checkout_url, _ = _start_safepay_session(
+                order, success_url, cancel_url
+            )
+        except SafepayError as exc:
+            return render(
+                request,
+                "payments/payment_select.html",
+                {"order": order, "payment_error": str(exc)},
+                status=502,
+            )
+        return redirect(checkout_url)
+
     return render(request, "payments/payment_select.html", {"order": order})
 
 
-@login_required
-def payment_redirect(request, order_id):
-    """
-    Handles the form submit from payment_select.html. Builds the hashed
-    payload for whichever gateway was chosen, logs a Transaction, then
-    renders payment_processing.html which auto-submits an HTML form
-    (via JS) to the gateway's hosted checkout URL.
-    """
-    order = get_object_or_404(Order, id=order_id, user=request.user, status="Pending")
-    gateway = request.POST.get("gateway")
+def _safepay_return_urls(request, order):
+    success_url = request.build_absolute_uri(
+        reverse("payments:safepay_return", args=[order.id])
+    )
+    cancel_url = request.build_absolute_uri(
+        reverse("payments:safepay_cancel", args=[order.id])
+    )
+    return success_url, cancel_url
 
-    if gateway == "JazzCash":
-        payload = build_jazzcash_payload(order)
-        gateway_url = get_jazzcash_gateway_url()
-    elif gateway == "EasyPaisa":
-        payload = build_easypaisa_payload(order)
-        gateway_url = get_easypaisa_gateway_url()
+
+def _start_safepay_session(order, success_url, cancel_url):
+    if settings.SAFEPAY_ENV == "sandbox":
+        checkout_url, tracker = create_passport_v1_checkout(
+            order, success_url, cancel_url
+        )
     else:
-        messages.error(request, "Please select a valid payment method.")
-        return redirect("payments:payment_select", order_id=order.id)
-
+        checkout_url, tracker = create_checkout_session(
+            order, success_url, cancel_url
+        )
     Transaction.objects.create(
         order=order,
-        gateway=gateway,
-        txn_ref=order.order_reference,
+        gateway="Safepay",
+        txn_ref=tracker,
         amount=order.total_amount,
         status="Pending",
     )
-    order.payment_method = gateway
-    order.save()
-
-    return render(request, "payments/payment_processing.html", {
-        "gateway_url": gateway_url,
-        "payload": payload,
-    })
+    order.payment_method = "Safepay"
+    order.save(update_fields=["payment_method"])
+    return checkout_url, tracker
 
 
-@csrf_exempt  # gateways POST back from their own domain, no Django CSRF token available
-def jazzcash_callback(request):
-    if request.method != "POST":
-        return redirect("store:home")
+class SafepayCheckoutSessionView(APIView):
+    permission_classes = [IsAuthenticated]
 
-    data = request.POST.dict()
-    order_ref = data.get("pp_TxnRefNo")
-    order = get_object_or_404(Order, order_reference=order_ref)
-    response_code = data.get("pp_ResponseCode")
-    completed = _finalize_callback(
-        order=order,
-        gateway="JazzCash",
-        reference=order_ref,
-        amount=data.get("pp_Amount"),
-        verified=verify_jazzcash_response(data),
-        succeeded=response_code == "000",
-        data=data,
-    )
-    if completed:
-        return redirect("orders:order_success", order_id=order.id)
-    return redirect("payments:payment_failed", order_id=order.id)
+    def post(self, request, order_id):
+        order = get_object_or_404(
+            Order, id=order_id, user=request.user, status="Pending"
+        )
+        try:
+            success_url, cancel_url = _safepay_return_urls(request, order)
+            checkout_url, _ = _start_safepay_session(
+                order, success_url, cancel_url
+            )
+        except SafepayError as exc:
+            return Response({"detail": str(exc)}, status=502)
+
+        return Response({"checkout_url": checkout_url}, status=201)
 
 
 @csrf_exempt
-def easypaisa_callback(request):
-    if request.method != "POST":
-        return redirect("store:home")
+def safepay_return(request, order_id):
+    if request.method not in ("POST", "GET"):
+        return HttpResponse(status=405)
 
-    data = request.POST.dict()
-    order_ref = data.get("orderRefNum")
-    order = get_object_or_404(Order, order_reference=order_ref)
-    status = data.get("status")  # confirm exact success value against your docs, e.g. "0000" or "SUCCESS"
+    source = request.POST if request.method == "POST" else request.GET
+    signature = source.get("sig")
+    if signature and not verify_success_signature(source.get("tracker"), signature):
+        return HttpResponseBadRequest("Invalid Safepay return signature.")
+
+    order = get_object_or_404(Order, pk=order_id)
+    if request.user.is_authenticated and order.user_id == request.user.pk:
+        if order.status == "Paid":
+            return redirect("orders:order_success", order_id=order.id)
+        if order.status == "Failed":
+            return redirect("payments:payment_failed", order_id=order.id)
+        return render(request, "payments/payment_processing.html", {"order": order})
+
+    return render(request, "payments/payment_processing.html")
+
+
+def safepay_cancel(request, order_id):
+    order = Order.objects.filter(pk=order_id).first()
+    if (
+        order
+        and request.user.is_authenticated
+        and order.user_id == request.user.pk
+    ):
+        return render(request, "payments/payment_cancelled.html", {"order": order})
+    return render(request, "payments/payment_cancelled.html")
+
+
+@csrf_exempt
+def safepay_webhook(request):
+    if request.method != "POST":
+        return HttpResponse(status=405)
+
+    event = verify_webhook(
+        request.body,
+        request.headers.get("X-SFPY-SIGNATURE", ""),
+    )
+    if event is None:
+        return HttpResponseBadRequest("Invalid Safepay webhook signature or payload.")
+
+    event_data = event["data"]
+    legacy_notification = event_data.get("notification")
+    is_legacy_event = isinstance(legacy_notification, dict)
+    notification = legacy_notification if is_legacy_event else event_data
+    event_type = event.get("type")
+    if is_legacy_event:
+        event_type = event_type or event_data.get("type")
+        if event_type != "payment:created":
+            return HttpResponse(status=200)
+    elif event_type != "payment.succeeded":
+        return HttpResponse(status=200)
+
+    success_state = "PAID" if is_legacy_event else "TRACKER_ENDED"
+    if notification.get("state") != success_state:
+        return HttpResponse(status=200)
+
+    metadata = notification.get("metadata")
+    order_reference = metadata.get("order_id") if isinstance(metadata, dict) else None
+    amount = notification.get("amount")
+    currency = notification.get("currency")
+    if (
+        not order_reference
+        or not notification.get("tracker")
+        or amount is None
+        or currency != "PKR"
+    ):
+        return HttpResponseBadRequest("Safepay payment details are incomplete.")
+
+    try:
+        confirmed_amount = Decimal(str(amount))
+    except (InvalidOperation, TypeError, ValueError):
+        return HttpResponseBadRequest("Invalid Safepay payment amount.")
+    if not confirmed_amount.is_finite():
+        return HttpResponseBadRequest("Invalid Safepay payment amount.")
+    if not is_legacy_event:
+        confirmed_amount /= 100
+
+    order = Order.objects.filter(order_reference=order_reference).first()
+    if order is None:
+        return HttpResponseBadRequest("Unknown Safepay order reference.")
+
     completed = _finalize_callback(
         order=order,
-        gateway="EasyPaisa",
-        reference=order_ref,
-        amount=data.get("amount"),
-        verified=verify_easypaisa_response(data),
-        succeeded=status in ("0000", "SUCCESS"),
-        data=data,
+        gateway="Safepay",
+        reference=order_reference if is_legacy_event else notification["tracker"],
+        amount=confirmed_amount,
+        verified=True,
+        succeeded=True,
+        data=event_data,
     )
-    if completed:
-        return redirect("orders:order_success", order_id=order.id)
-    return redirect("payments:payment_failed", order_id=order.id)
+    order.refresh_from_db(fields=["status"])
+    if completed or order.status in ("Paid", "Failed", "Cancelled"):
+        return HttpResponse(status=200)
+    return HttpResponseBadRequest("Safepay payment did not match a pending order.")
 
 
 @login_required

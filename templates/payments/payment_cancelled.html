@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Checkout Cancelled — SuperStore{% endblock %}
+
+{% block content %}
+<div class="order-result-page">
+    <h1>Checkout cancelled</h1>
+    {% if order %}
+        <p>Safepay checkout was cancelled for order <strong>{{ order.order_reference }}</strong>.</p>
+        <p>Current order status: {{ order.status }}.</p>
+        {% if order.status == "Pending" %}
+            <p>The cancel redirect does not change order status; we still await Safepay's signed notification.</p>
+            <a href="{% url 'payments:payment_select' order.id %}" class="btn-primary">Try checkout again</a>
+        {% elif order.status == "Paid" %}
+            <p>Safepay has confirmed this payment.</p>
+            <a href="{% url 'orders:order_success' order.id %}" class="btn-primary">View order</a>
+        {% endif %}
+    {% else %}
+        <p>Checkout was cancelled. Sign in to view your order status.</p>
+    {% endif %}
+</div>
+{% endblock %}

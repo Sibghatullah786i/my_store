@@ -25,7 +25,7 @@ class Order(models.Model):
     city = models.CharField(max_length=100)
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="Pending")
-    payment_method = models.CharField(max_length=20, blank=True)  # "JazzCash" / "EasyPaisa"
+    payment_method = models.CharField(max_length=20, blank=True)
 
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
 
@@ -40,8 +40,7 @@ class Order(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.order_reference:
-            # e.g. ORD-8F3K2Q1A — used as the txn reference sent to
-            # JazzCash/EasyPaisa, must be unique per transaction
+            # e.g. ORD-8F3K2Q1A — merchant reference used by the payment gateway
             self.order_reference = "ORD-" + get_random_string(
                 10, allowed_chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
             )

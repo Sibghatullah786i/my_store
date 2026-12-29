@@ -1,10 +1,11 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import login, authenticate, logout
+from django.contrib.auth import authenticate, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils.http import url_has_allowed_host_and_scheme
 from .forms import RegisterForm, ProfileForm
+from .session import start_authenticated_session
 
 
 def register_view(request):
@@ -15,7 +16,7 @@ def register_view(request):
         form = RegisterForm(request.POST)
         if form.is_valid():
             user = form.save()
-            login(request, user)
+            start_authenticated_session(request, user)
             messages.success(request, f"Welcome, {user.first_name}! Your account is ready.")
             return redirect("store:home")
     else:
@@ -36,7 +37,7 @@ def login_view(request):
                 password=form.cleaned_data["password"],
             )
             if user is not None:
-                login(request, user)
+                start_authenticated_session(request, user)
                 next_url = request.POST.get("next") or request.GET.get("next")
                 if next_url and url_has_allowed_host_and_scheme(
                     next_url,

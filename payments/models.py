@@ -3,8 +3,13 @@ from orders.models import Order
 
 
 class Transaction(models.Model):
-    GATEWAY_CHOICES = [("JazzCash", "JazzCash"), ("EasyPaisa", "EasyPaisa")]
-    STATUS_CHOICES = [("Pending", "Pending"), ("Success", "Success"), ("Failed", "Failed")]
+    GATEWAY_CHOICES = [("Safepay", "Safepay")]
+    STATUS_CHOICES = [
+        ("Pending", "Pending"),
+        ("Success", "Success"),
+        ("Failed", "Failed"),
+        ("Cancelled", "Cancelled"),
+    ]
 
     order = models.ForeignKey(Order, related_name="transactions", on_delete=models.CASCADE)
     gateway = models.CharField(max_length=20, choices=GATEWAY_CHOICES)
@@ -12,8 +17,7 @@ class Transaction(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="Pending")
 
-    # raw response stored for debugging/audit — never trust blindly,
-    # always verify the hash before marking an order Paid
+    # Store only provider callback data needed for audit; never card data.
     raw_response = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
